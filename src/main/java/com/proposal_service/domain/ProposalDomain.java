@@ -1,6 +1,5 @@
 package com.proposal_service.domain;
 
-
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -19,6 +18,30 @@ public class ProposalDomain {
     private OffsetDateTime updatedAt;
 
     private final List<AsyncEventDomain> asyncEvents = new ArrayList<>();
+
+    // =====================
+    // FACTORIES
+    // =====================
+
+    public static ProposalDomain create(
+            ProposalChannelDomain channel,
+            ProposalTypeDomain type,
+            BigDecimal amount
+    ) {
+        ProposalDomain proposal = new ProposalDomain(
+                UUID.randomUUID(),
+                channel,
+                type,
+                amount,
+                ProposalStatusDomain.CREATED,
+                OffsetDateTime.now()
+        );
+
+        // primeira etapa da saga
+        proposal.startStage(ProposalStageDomain.PROPOSAL);
+
+        return proposal;
+    }
 
     public static ProposalDomain restore(
             UUID id,
@@ -42,8 +65,11 @@ public class ProposalDomain {
         return proposal;
     }
 
+    // =====================
+    // CONSTRUTOR
+    // =====================
 
-    public ProposalDomain(
+    private ProposalDomain(
             UUID id,
             ProposalChannelDomain channel,
             ProposalTypeDomain type,
@@ -60,58 +86,66 @@ public class ProposalDomain {
         this.updatedAt = createdAt;
     }
 
-    // 🔥 Factory
-    public static ProposalDomain create(
-            ProposalChannelDomain channel,
-            ProposalTypeDomain type,
-            BigDecimal amount
-    ) {
-        ProposalDomain proposal = new ProposalDomain(
-                UUID.randomUUID(),
-                channel,
-                type,
-                amount,
-                ProposalStatusDomain.CREATED,
-                OffsetDateTime.now()
-        );
-
-        proposal.addEvent("PROPOSAL_CREATED");
-        return proposal;
-    }
-
-    // ===== Regras de domínio =====
+    // =====================
+    // REGRAS DE NEGÓCIO
+    // =====================
 
     public void markUnderAnalysis() {
         this.status = ProposalStatusDomain.UNDER_ANALYSIS;
-        addEvent("CREDIT_ANALYSIS_STARTED");
+        startStage(ProposalStageDomain.CREDIT_ANALYSIS);
         touch();
     }
 
     public void approve() {
         this.status = ProposalStatusDomain.APPROVED;
-        addEvent("PROPOSAL_APPROVED");
+        finishStage(ProposalStageDomain.FINAL_DECISION, ProposalStageStatusDomain.APPROVED);
         touch();
     }
 
     public void reject() {
         this.status = ProposalStatusDomain.REJECTED;
-        addEvent("PROPOSAL_REJECTED");
+        finishStage(ProposalStageDomain.FINAL_DECISION, ProposalStageStatusDomain.REJECTED);
         touch();
     }
 
-    private void addEvent(String stepName) {
+    // =====================
+    // CONTROLE DE ETAPAS (SAGA)
+    // =====================
+
+    public void startStage(ProposalStageDomain stage) {
         this.asyncEvents.add(
-                AsyncEventDomain.create(stepName)
+                AsyncEventDomain.start(stage)
         );
     }
+
+    public void finishStage(
+            ProposalStageDomain stage,
+            ProposalStageStatusDomain status
+    ) {
+        asyncEvents.stream()
+                .filter(e -> e.getStage() == stage && e.getStatus() == ProposalStageStatusDomain.STARTED)
+                .findFirst()
+                .ifPresent(event -> {
+                    if (status == ProposalStageStatusDomain.FAILED) {
+                        event.fail();
+                    } else {
+                        event.complete(status);
+                    }
+                });
+    }
+
 
     private void touch() {
         this.updatedAt = OffsetDateTime.now();
     }
 
-    // ===== Getters =====
+    // =====================
+    // GETTERS
+    // =====================
 
-    public UUID getId() { return id; }
+    public UUID getId() {
+        return id;
+    }
 
     public ProposalChannelDomain getChannel() {
         return channel;
@@ -129,20 +163,12 @@ public class ProposalDomain {
         return status;
     }
 
-    public void setStatus(ProposalStatusDomain status) {
-        this.status = status;
-    }
-
     public OffsetDateTime getCreatedAt() {
         return createdAt;
     }
 
     public OffsetDateTime getUpdatedAt() {
         return updatedAt;
-    }
-
-    public void setUpdatedAt(OffsetDateTime updatedAt) {
-        this.updatedAt = updatedAt;
     }
 
     public List<AsyncEventDomain> getAsyncEvents() {

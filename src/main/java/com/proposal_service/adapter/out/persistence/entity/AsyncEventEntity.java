@@ -16,11 +16,19 @@ public class AsyncEventEntity {
     @JoinColumn(name = "proposal_id", nullable = false)
     private ProposalEntity proposal;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private String stepName;
+    private ProposalStageEntity stage;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private ProposalStageStatusEntity status;
 
     @Column(nullable = false)
-    private OffsetDateTime occurredAt;
+    private OffsetDateTime startedAt;
+
+    @Column
+    private OffsetDateTime finishedAt;
 
     public AsyncEventEntity() {
         // JPA
@@ -32,9 +40,35 @@ public class AsyncEventEntity {
     public ProposalEntity getProposal() { return proposal; }
     public void setProposal(ProposalEntity proposal) { this.proposal = proposal; }
 
-    public String getStepName() { return stepName; }
-    public void setStepName(String stepName) { this.stepName = stepName; }
+    public ProposalStageEntity getStage() {
+        return stage;
+    }
 
-    public OffsetDateTime getOccurredAt() { return occurredAt; }
-    public void setOccurredAt(OffsetDateTime occurredAt) { this.occurredAt = occurredAt; }
+    public void setStage(ProposalStageEntity stage) {
+        this.stage = stage;
+    }
+
+    public ProposalStageStatusEntity getStatus() {
+        return status;
+    }
+
+    public void setStatus(ProposalStageStatusEntity status) {
+        this.status = status;
+    }
+
+    public OffsetDateTime getStartedAt() {
+        return startedAt;
+    }
+
+    public void setStartedAt(OffsetDateTime startedAt) {
+        this.startedAt = startedAt;
+    }
+
+    public OffsetDateTime getFinishedAt() {
+        return finishedAt;
+    }
+
+    public void setFinishedAt(OffsetDateTime finishedAt) {
+        this.finishedAt = finishedAt;
+    }
 }

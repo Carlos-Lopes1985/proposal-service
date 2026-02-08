@@ -14,8 +14,8 @@ public class ProposalMapper {
        Domain -> Entity
        ========================= */
     public ProposalEntity toEntity(ProposalDomain domain) {
-        ProposalEntity entity = new ProposalEntity();
 
+        ProposalEntity entity = new ProposalEntity();
         entity.setId(domain.getId());
         entity.setChannel(mapChannel(domain.getChannel()));
         entity.setType(mapType(domain.getType()));
@@ -26,15 +26,17 @@ public class ProposalMapper {
 
         List<AsyncEventEntity> eventEntities = new ArrayList<>();
 
-        domain.getAsyncEvents().forEach(event -> {
+        for (AsyncEventDomain event : domain.getAsyncEvents()) {
             AsyncEventEntity eventEntity = new AsyncEventEntity();
             eventEntity.setId(event.getId());
-            eventEntity.setStepName(event.getStepName());
-            eventEntity.setOccurredAt(event.getOccurredAt());
+            eventEntity.setStage(mapStage(event.getStage()));
+            eventEntity.setStatus(mapStageStatus(event.getStatus()));
+            eventEntity.setFinishedAt(event.getFinishedAt());
             eventEntity.setProposal(entity);
+            eventEntity.setStartedAt(event.getStartedAt());
 
             eventEntities.add(eventEntity);
-        });
+        }
 
         entity.setAsyncEvents(eventEntities);
 
@@ -46,26 +48,27 @@ public class ProposalMapper {
        ========================= */
     public ProposalDomain toDomain(ProposalEntity entity) {
 
-        ProposalDomain domain = new ProposalDomain(
+        ProposalDomain domain = ProposalDomain.restore(
                 entity.getId(),
                 mapChannel(entity.getChannel()),
                 mapType(entity.getType()),
                 entity.getAmount(),
                 mapStatus(entity.getStatus()),
-                entity.getCreatedAt()
+                entity.getCreatedAt(),
+                entity.getUpdatedAt()
         );
 
-        domain.setUpdatedAt(entity.getUpdatedAt());
-
-        entity.getAsyncEvents().forEach(event ->
-                domain.getAsyncEvents().add(
-                        AsyncEventDomain.restore(
-                                event.getId(),
-                                event.getStepName(),
-                                event.getOccurredAt()
-                        )
-                )
-        );
+        for (AsyncEventEntity event : entity.getAsyncEvents()) {
+            domain.getAsyncEvents().add(
+                    AsyncEventDomain.restore(
+                            event.getId(),
+                            mapStage(event.getStage()),
+                            mapStageStatus(event.getStatus()),
+                            event.getStartedAt(),
+                            event.getFinishedAt()
+                    )
+            );
+        }
 
         return domain;
     }
@@ -73,6 +76,7 @@ public class ProposalMapper {
     /* =========================
        Enum mappers
        ========================= */
+
     private ProposalChannelEntity mapChannel(ProposalChannelDomain domain) {
         return ProposalChannelEntity.valueOf(domain.name());
     }
@@ -95,5 +99,21 @@ public class ProposalMapper {
 
     private ProposalStatusDomain mapStatus(ProposalStatusEntity entity) {
         return ProposalStatusDomain.valueOf(entity.name());
+    }
+
+    private ProposalStageEntity mapStage(ProposalStageDomain domain) {
+        return ProposalStageEntity.valueOf(domain.name());
+    }
+
+    private ProposalStageDomain mapStage(ProposalStageEntity entity) {
+        return ProposalStageDomain.valueOf(entity.name());
+    }
+
+    private ProposalStageStatusEntity mapStageStatus(ProposalStageStatusDomain domain) {
+        return ProposalStageStatusEntity.valueOf(domain.name());
+    }
+
+    private ProposalStageStatusDomain mapStageStatus(ProposalStageStatusEntity entity) {
+        return ProposalStageStatusDomain.valueOf(entity.name());
     }
 }

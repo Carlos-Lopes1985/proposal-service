@@ -2,48 +2,73 @@ package com.proposal_service.domain;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
-
 public class AsyncEventDomain {
 
     private final UUID id;
-    private final String stepName;
-    private final OffsetDateTime occurredAt;
+    private final ProposalStageDomain stage;
+    private ProposalStageStatusDomain status;
+    private final OffsetDateTime startedAt;
+    private OffsetDateTime finishedAt;
 
-    private AsyncEventDomain(UUID id, String stepName, OffsetDateTime occurredAt) {
+    private AsyncEventDomain(
+            UUID id,
+            ProposalStageDomain stage,
+            ProposalStageStatusDomain status,
+            OffsetDateTime startedAt,
+            OffsetDateTime finishedAt
+    ) {
         this.id = id;
-        this.stepName = stepName;
-        this.occurredAt = occurredAt;
+        this.stage = stage;
+        this.status = status;
+        this.startedAt = startedAt;
+        this.finishedAt = finishedAt;
     }
 
-    /* ========= FACTORY (novo evento) ========= */
-    public static AsyncEventDomain create(String stepName) {
+    /* ===== Factory ===== */
+    public static AsyncEventDomain start(ProposalStageDomain stage) {
         return new AsyncEventDomain(
                 UUID.randomUUID(),
-                stepName,
+                stage,
+                ProposalStageStatusDomain.STARTED,
+                OffsetDateTime.now(),
                 OffsetDateTime.now()
         );
     }
 
-    /* ========= RESTORE (evento do banco) ========= */
+    /* ===== Restore ===== */
     public static AsyncEventDomain restore(
             UUID id,
-            String stepName,
-            OffsetDateTime occurredAt
+            ProposalStageDomain stage,
+            ProposalStageStatusDomain status,
+            OffsetDateTime startedAt,
+            OffsetDateTime finishedAt
     ) {
-        return new AsyncEventDomain(id, stepName, occurredAt);
+        return new AsyncEventDomain(
+                id,
+                stage,
+                status,
+                startedAt,
+                finishedAt
+        );
     }
 
-    /* ========= Getters ========= */
-
-    public UUID getId() {
-        return id;
+    /* ===== Regras ===== */
+    public void complete(ProposalStageStatusDomain status) {
+        this.status = ProposalStageStatusDomain.COMPLETED;
+        this.finishedAt = OffsetDateTime.now();
     }
 
-    public String getStepName() {
-        return stepName;
+    public void fail() {
+        this.status = ProposalStageStatusDomain.FAILED;
+        this.finishedAt = OffsetDateTime.now();
     }
 
-    public OffsetDateTime getOccurredAt() {
-        return occurredAt;
-    }
+    /* ===== Getters ===== */
+    public UUID getId() { return id; }
+    public ProposalStageDomain getStage() { return stage; }
+    public ProposalStageStatusDomain getStatus() { return status; }
+    public OffsetDateTime getStartedAt() { return startedAt; }
+    public OffsetDateTime getFinishedAt() { return finishedAt; }
 }
+
+
