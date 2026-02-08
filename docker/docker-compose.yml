@@ -1,0 +1,29 @@
+version: "3.8"
+
+networks:
+  proposal-network:
+    driver: bridge
+
+volumes:
+  pg-proposal-data:
+
+services:
+  postgres-proposal:
+    image: postgres:16
+    container_name: postgres-proposal
+    environment:
+      POSTGRES_DB: proposal_db
+      POSTGRES_USER: proposal
+      POSTGRES_PASSWORD: proposal
+    ports:
+      - "5434:5432"
+    volumes:
+      - pg-proposal-data:/var/lib/postgresql/data
+      - ./docker/init:/docker-entrypoint-initdb.d
+    networks:
+      - proposal-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U proposal"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
